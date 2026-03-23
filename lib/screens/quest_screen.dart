@@ -25,6 +25,22 @@ class _QuestScreenState extends State<QuestScreen> {
     });
   }
 
+  // add increment function
+  Future<void> incrementProgress(Map<String, dynamic> quest) async {
+    int current = quest['progress'];
+    int goal = quest['goal'];
+
+    if (current >= goal) return; // stop at max
+
+    await DBHelper.updateQuest(quest['id'], {
+      'title': quest['title'],
+      'goal': goal,
+      'progress': current + 1,
+    });
+
+    loadQuests(); // refresh UI
+  }
+
   void showAddQuestDialog() {
     TextEditingController titleController = TextEditingController();
     TextEditingController goalController = TextEditingController();
@@ -121,6 +137,9 @@ class _QuestScreenState extends State<QuestScreen> {
                                 Text("Progress: $progress / $goal"),
                               ],
                             ),
+                            onTap: (){
+                              incrementProgress(quest);
+                            },
                             trailing: IconButton(
                               icon: const Icon(Icons.delete),
                               onPressed: () async {
