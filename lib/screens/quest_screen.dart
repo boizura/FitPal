@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fitpal/database_helper.dart';
 
 class QuestScreen extends StatefulWidget {
   const QuestScreen({super.key});
@@ -8,28 +9,76 @@ class QuestScreen extends StatefulWidget {
 }
 
 class _QuestScreenState extends State<QuestScreen> {
-  // Dummy quest data for UI
-  List<Map<String, dynamic>> quests = [
-    {
-      'title': '10 Pushups Daily',
-      'goal': 10,
-      'progress': 3, // days completed
-      'reward': 'Badge: Pushup Pro'
-    },
-    {
-      'title': 'Lose 5 lbs in 2 weeks',
-      'goal': 5,
-      'progress': 2, // lbs lost
-      'reward': 'Badge: Weight Warrior'
-    },
-  ];
+  List<Map<String, dynamic>> quests = [];
+
+  @override
+  void initState() {
+    super.initState();
+    loadQuests();
+  }
+
+  // load quests function
+  Future<void> loadQuests() async {
+    final data = await DBHelper.getQuests();
+    setState(() {
+      quests = data;
+    });
+  }
+
+  void showAddQuestDialog() {
+    TextEditingController titleController = TextEditingController();
+    TextEditingController goalController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text("Create Quest"),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: titleController,
+                decoration: const InputDecoration(labelText: "Quest Title"),
+              ),
+              TextField(
+                controller: goalController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: "Goal"),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text("Cancel"),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                if (titleController.text.isEmpty || goalController.text.isEmpty)
+                  return;
+
+                await DBHelper.insertQuest({
+                  'title': titleController.text,
+                  'goal': int.parse(goalController.text),
+                  'progress': 0,
+                });
+
+                Navigator.pop(context);
+                loadQuests();
+              },
+              child: const Text("Save"),
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Workout Quests"),
-      ),
+      appBar: AppBar(title: const Text("Workout Quests")),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -37,7 +86,7 @@ class _QuestScreenState extends State<QuestScreen> {
             // Button to add new quest
             ElevatedButton.icon(
               onPressed: () {
-                // TODO: Open add quest form
+                showAddQuestDialog();
               },
               icon: const Icon(Icons.add),
               label: const Text("Create New Quest"),
@@ -47,38 +96,37 @@ class _QuestScreenState extends State<QuestScreen> {
             // Quest list
             Expanded(
               child: quests.isEmpty
-                  ? const Center(child: Text("No quests yet. Create your first fitness quest!"))
+                  ? const Center(
+                      child: Text(
+                        "No quests yet. Create your first fitness quest!",
+                      ),
+                    )
                   : ListView.builder(
                       itemCount: quests.length,
                       itemBuilder: (context, index) {
                         final quest = quests[index];
-                        final progressPercent = quest['progress'] / quest['goal'];
+
+                        final progress = quest['progress'];
+                        final goal = quest['goal'];
+                        final percent = goal == 0 ? 0.0 : progress / goal;
+
                         return Card(
                           child: ListTile(
-                            title: Text(quest['title']),
+                            title: Text(quest['title'].toString()),
                             subtitle: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                LinearProgressIndicator(
-                                  value: progressPercent,
-                                  color: Colors.blue,
-                                  backgroundColor: Colors.grey[300],
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Progress: ${quest['progress']} / ${quest['goal']}',
-                                ),
-                                Text('Reward: ${quest['reward']}'),
+                                LinearProgressIndicator(value: percent),
+                                const SizedBox(height: 5),
+                                Text("Progress: $progress / $goal"),
                               ],
                             ),
-                            trailing: PopupMenuButton<String>(
-                              onSelected: (value) {
-                                // TODO: Handle edit/delete
+                            trailing: IconButton(
+                              icon: const Icon(Icons.delete),
+                              onPressed: () async {
+                                await DBHelper.deleteQuest(quest['id']);
+                                loadQuests();
                               },
-                              itemBuilder: (context) => [
-                                const PopupMenuItem(value: 'edit', child: Text('Edit')),
-                                const PopupMenuItem(value: 'delete', child: Text('Delete')),
-                              ],
                             ),
                           ),
                         );
