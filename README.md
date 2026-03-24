@@ -1,17 +1,7 @@
 # fitpal
 
-A new Flutter project.
+A app that aids newcomers and those who find it hard to stay consistent in the gym. You will be able to create challenges to make the journey more exciting. As well as find exercises that meet your goals
 
-## Getting Started
+## Wireframe
 
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Navigating through our home screen you will be able to switch between the quest screen, workout screen, progress tracker, and settings. where you'll be able to switch between light and dark mode. Filtered through exercises and add challenges.
