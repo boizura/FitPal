@@ -1,127 +1,95 @@
 import 'package:flutter/material.dart';
+import 'package:fitpal/database_helper.dart';
+import '../models/exercise.dart';
 
 class ExerciseLibraryScreen extends StatefulWidget {
   const ExerciseLibraryScreen({super.key});
 
   @override
-  State<ExerciseLibraryScreen> createState() => _ExerciseLibraryScreenState();
+  State<ExerciseLibraryScreen> createState() =>
+      _ExerciseLibraryScreenState();
 }
 
 class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
-  // 🔥 Dummy data (replace with DB later)
-  final List<Map<String, String>> allExercises = [
-    {"name": "Bench Press", "muscle": "Chest"},
-    {"name": "Squat", "muscle": "Legs"},
-    {"name": "Deadlift", "muscle": "Back"},
-    {"name": "Bicep Curl", "muscle": "Arms"},
-    {"name": "Shoulder Press", "muscle": "Shoulders"},
-  ];
+  List<Exercise> allExercises = [];
+  List<Exercise> filteredExercises = [];
 
-  List<Map<String, String>> filteredExercises = [];
-
-  String searchQuery = "";
-  String selectedMuscle = "All";
-
-  final List<String> muscles = [
-    "All",
-    "Chest",
-    "Legs",
-    "Back",
-    "Arms",
-    "Shoulders"
-  ];
+  String selectedFilter = "All";
 
   @override
   void initState() {
     super.initState();
-    filteredExercises = allExercises;
+    loadExercises();
   }
 
-  void filterExercises() {
+  Future<void> loadExercises() async {
+    final data = await DBHelper.getExercises();
+
     setState(() {
-      filteredExercises = allExercises.where((exercise) {
-        final matchesSearch = exercise["name"]!
-            .toLowerCase()
-            .contains(searchQuery.toLowerCase());
+      allExercises = data;
+      filteredExercises = data;
+    });
+  }
 
-        final matchesMuscle = selectedMuscle == "All" ||
-            exercise["muscle"] == selectedMuscle;
+  void searchExercises(String query) {
+    final results = allExercises.where((e) {
+      return e.name.toLowerCase().contains(query.toLowerCase());
+    }).toList();
 
-        return matchesSearch && matchesMuscle;
-      }).toList();
+    setState(() {
+      filteredExercises = results;
+    });
+  }
+
+  void filterExercises(String muscle) {
+    setState(() {
+      selectedFilter = muscle;
+
+      if (muscle == "All") {
+        filteredExercises = allExercises;
+      } else {
+        filteredExercises =
+            allExercises.where((e) => e.muscle == muscle).toList();
+      }
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text("Exercise Library"),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
+    return Column(
+      children: [
 
-            // Search Bar
-            TextField(
-              decoration: const InputDecoration(
-                labelText: "Search Exercises",
-                prefixIcon: Icon(Icons.search),
-                border: OutlineInputBorder(),
-              ),
-              onChanged: (value) {
-                searchQuery = value;
-                filterExercises();
-              },
-            ),
-
-            const SizedBox(height: 10),
-
-            // Filter Dropdown
-            DropdownButton<String>(
-              value: selectedMuscle,
-              isExpanded: true,
-              items: muscles.map((muscle) {
-                return DropdownMenuItem(
-                  value: muscle,
-                  child: Text(muscle),
-                );
-              }).toList(),
-              onChanged: (value) {
-                setState(() {
-                  selectedMuscle = value!;
-                  filterExercises();
-                });
-              },
-            ),
-
-            const SizedBox(height: 10),
-
-            //  Exercise List
-            Expanded(
-              child: filteredExercises.isEmpty
-                  ? const Center(child: Text("No exercises found"))
-                  : ListView.builder(
-                      itemCount: filteredExercises.length,
-                      itemBuilder: (context, index) {
-                        final e = filteredExercises[index];
-
-                        return Card(
-                          child: ListTile(
-                            leading: const Icon(Icons.fitness_center),
-                            title: Text(e["name"].toString()),
-                            subtitle: Text(e["muscle"].toString()),
-                            onTap: () {
-                            },
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ],
+        TextField(
+          decoration: const InputDecoration(
+            hintText: "Search exercises...",
+          ),
+          onChanged: searchExercises,
         ),
-      ),
+
+        DropdownButton<String>(
+          value: selectedFilter,
+          items: ["All", "Chest", "Legs", "Back", "Arms", "Shoulders"]
+              .map((m) => DropdownMenuItem(value: m, child: Text(m)))
+              .toList(),
+          onChanged: (value) {
+            if (value != null) filterExercises(value);
+          },
+        ),
+
+        Expanded(
+          child: ListView.builder(
+            itemCount: filteredExercises.length,
+            itemBuilder: (context, index) {
+              final exercise = filteredExercises[index];
+
+              return ListTile(
+                title: Text(exercise.name),
+                subtitle: Text(exercise.muscle),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

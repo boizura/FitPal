@@ -1,95 +1,106 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 
+import '../models/quest.dart';
+import '../models/exercise.dart';
+import '../models/workout.dart';
+
 class DBHelper {
-    static Database? _database;
+  static Database? _db;
 
-    static Future<Database> get database async {
-    if (_database != null) return _database!;
-    _database = await initDB();
-    return _database!;
-}
+  static Future<Database> get database async {
+    if (_db != null) return _db!;
+    _db = await initDB();
+    return _db!;
+  }
 
-    static Future<Database> initDB() async {
-    final path = join(await getDatabasesPath(), 'fitduo.db');
+  static Future<Database> initDB() async {
+    String path = join(await getDatabasesPath(), 'fitduo.db');
 
     return await openDatabase(
-        path,
-        version: 1,
-        onCreate: (db, version) async {
+      path,
+      version: 1,
+      onCreate: (db, version) async {
 
-        // 🏋️ Workout Table
         await db.execute('''
-        CREATE TABLE workouts(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT,
-            date TEXT
-        )
-        ''');
-
-        // 💪 Exercise Table
-        await db.execute('''
-        CREATE TABLE exercises(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT,
-            muscle TEXT
-            )
-        ''');
-
-        // 🎯 Quest Table
-        await db.execute('''
-            CREATE TABLE quests(
+          CREATE TABLE quests(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             title TEXT,
             goal INTEGER,
             progress INTEGER
-            )
+          )
         ''');
-    },
+
+        await db.execute('''
+          CREATE TABLE exercises(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT,
+            muscle TEXT
+          )
+        ''');
+
+        await db.execute('''
+          CREATE TABLE workouts(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            date TEXT,
+            duration INTEGER
+          )
+        ''');
+      },
     );
-}
+  }
 
-    // ================= WORKOUT =================
-
-static Future<int> insertWorkout(Map<String, dynamic> workout) async {
+  // ================= Quests ===================
+  static Future<int> insertQuest(Quest quest) async {
     final db = await database;
-    return await db.insert('workouts', workout);
-}
+    return await db.insert('quests', quest.toMap());
+  }
 
-    static Future<List<Map<String, dynamic>>> getWorkouts() async {
+  static Future<List<Quest>> getQuests() async {
     final db = await database;
-    return await db.query('workouts', orderBy: 'id DESC');
-}
+    final maps = await db.query('quests');
 
-    static Future<int> deleteWorkout(int id) async {
+    return maps.map((map) => Quest.fromMap(map)).toList();
+  }
+
+  // ================= Exercises =======================
+  static Future<List<Exercise>> getExercises() async {
     final db = await database;
-    return await db.delete('workouts', where: 'id = ?', whereArgs: [id]);
-}
+    final maps = await db.query('exercises');
 
-    // ================= QUEST =================
+    return maps.map((map) => Exercise.fromMap(map)).toList();
+  }
 
-    static Future<int> insertQuest(Map<String, dynamic> quest) async {
+  static Future<void> seedExercises() async {
     final db = await database;
-    return await db.insert('quests', quest);
-}
+    final existing = await db.query('exercises');
 
-    static Future<List<Map<String, dynamic>>> getQuests() async {
-    final db = await database;
-    return await db.query('quests');
-}
+    if (existing.isNotEmpty) return;
 
-    static Future<int> updateQuest(int id, Map<String, dynamic> quest) async {
-    final db = await database;
-    return await db.update(
-    'quests',
-    quest,
-    where: 'id = ?',
-    whereArgs: [id],
-    );
-}
+    List<Exercise> exercises = [
+      Exercise(name: "Bench Press", muscle: "Chest"),
+      Exercise(name: "Squat", muscle: "Legs"),
+      Exercise(name: "Deadlift", muscle: "Back"),
+      Exercise(name: "Bicep Curl", muscle: "Arms"),
+      Exercise(name: "Shoulder Press", muscle: "Shoulders"),
+    ];
 
-    static Future<int> deleteQuest(int id) async {
-    final db = await database;
-    return await db.delete('quests', where: 'id = ?', whereArgs: [id]);
+    for (var ex in exercises) {
+      await db.insert('exercises', ex.toMap());
     }
+  }
+
+  // ==================== workouts ======================
+  static Future<int> insertWorkout(Workout workout) async {
+    final db = await database;
+    return await db.insert('workouts', workout.toMap());
+  }
+
+  static Future<List<Workout>> getWorkouts() async {
+    final db = await database;
+    final maps =
+        await db.query('workouts', orderBy: 'date DESC');
+
+    return maps.map((map) => Workout.fromMap(map)).toList();
+  }
 }

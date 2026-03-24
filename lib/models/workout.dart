@@ -2,11 +2,13 @@ class Workout {
   final int? id;
   final String name;
   final String date;
+  final String duration;
 
   Workout({
     this.id,
     required this.name,
     required this.date,
+    required this.duration,
   });
 
   // Convert to Map (for SQLite)
@@ -24,6 +26,7 @@ class Workout {
       id: map['id'],
       name: map['name'],
       date: map['date'],
+      duration: map['duration'],
     );
   }
 }
