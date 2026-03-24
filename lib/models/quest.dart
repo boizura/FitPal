@@ -10,7 +10,7 @@ class Quest {
     required this.goal,
     required this.progress,
   });
-
+  // Convert to Map (for SQL)
   Map<String, dynamic> toMap() {
     return {
       'id': id,
@@ -19,7 +19,7 @@ class Quest {
       'progress': progress,
     };
   }
-
+  // Convert from Map (from SQL)
   factory Quest.fromMap(Map<String, dynamic> map) {
     return Quest(
       id: map['id'],

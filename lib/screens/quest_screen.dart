@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:fitpal/database_helper.dart';
 
 class QuestScreen extends StatefulWidget {
-  const QuestScreen({super.key});
+  final Future<void> Function()? onUpdate;
+  const QuestScreen({super.key, this.onUpdate});
 
   @override
   State<QuestScreen> createState() => _QuestScreenState();
@@ -79,7 +80,7 @@ class _QuestScreenState extends State<QuestScreen> {
                   'goal': int.parse(goalController.text),
                   'progress': 0,
                 });
-
+                widget.onUpdate?.call();
                 Navigator.pop(context);
                 loadQuests();
               },
